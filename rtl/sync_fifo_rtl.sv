@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// sync_fifo.sv : single-clock FIFO, first-word-fall-through read
+// sync_fifo_rtl.sv : single-clock FIFO, first-word-fall-through read
 //   * DEPTH must be a power of two
 //   * wr_en while full   -> ignored (no overwrite)
 //   * rd_en while empty  -> ignored
