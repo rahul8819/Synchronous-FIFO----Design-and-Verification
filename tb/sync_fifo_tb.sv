@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// fifo_tb.sv : self-checking directed + random testbench (no UVM)
+// sync_fifo_tb.sv : self-checking directed + random testbench (no UVM)
 //   Cycle-accurate queue model; outputs are checked every cycle.
 // -----------------------------------------------------------------------------
 module sync_fifo_tb;
