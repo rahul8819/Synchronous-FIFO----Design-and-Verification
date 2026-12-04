@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// fifo_sva.sv : SystemVerilog assertions, bound into sync_fifo (SIMULATION ONLY)
+// sync_fifo_sva.sv : SystemVerilog assertions, bound into sync_fifo (SIMULATION ONLY)
 // -----------------------------------------------------------------------------
 module sync_fifo_sva #(
   parameter int DATA_WIDTH = 8,
