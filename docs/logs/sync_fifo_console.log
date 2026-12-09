@@ -1,0 +1,14 @@
+Vivado 2024.1 xsim - Tcl console, end of run (top = sync_fifo_tb)
+
+--------------------------------------------------
+[FIFO_TB] checks=12216 errors=0 max_fill=16 wr_blocked=2404 rd_blocked=2551
+[FIFO_TB] ==> TEST PASSED
+--------------------------------------------------
+[FIFO_COV] functional coverage = 100.00 %
+[FIFO_SVA] ---------------- assertion summary ----------------
+[FIFO_SVA] assertions checked: a_not_full_and_empty a_full_count a_empty_count a_count_range
+[FIFO_SVA]   a_write_only a_read_only a_write_full a_read_empty a_rw_same a_rw_full a_rw_empty
+[FIFO_SVA]   a_reset_clears a_no_x a_head_stable a_empty_data_zero
+[FIFO_SVA] assertions with failures: none
+[FIFO_SVA] total assertion failures = 0
+$finish called at time : 122220 ns
