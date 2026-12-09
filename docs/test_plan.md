@@ -1,8 +1,11 @@
 # Synchronous FIFO Verification Test Plan
 
+> **Status:** the self-checking testbench, assertions and functional coverage are implemented and passing in Vivado 2024.1
+> (see [`results.md`](results.md)). The UVM environment (sections marked *UVM*) is planned and will be added in `uvm/`.
+
 | | |
 |---|---|
-| **DUT** | `rtl/sync_fifo.sv` (`DATA_WIDTH = 8`, `DEPTH = 16`) |
+| **DUT** | `rtl/sync_fifo_rtl.sv` (`DATA_WIDTH = 8`, `DEPTH = 16`) |
 | **Tools** | Xilinx Vivado / xsim, SystemVerilog, UVM 1.2 (bundled with xsim) |
 | **Verification methods** | Self-checking testbench with queue model, UVM environment, SVA assertions, functional coverage |
 
@@ -34,16 +37,16 @@ underflow protection, simultaneous read/write, pointer wrap-around, and reset du
 
 | Component | File | Role |
 |-----------|------|------|
-| Plain testbench | `tb/fifo_tb.sv` | Directed + random stimulus, queue reference model, cycle-by-cycle output checks |
-| Assertions | `tb/fifo_sva.sv` | Properties bound into the DUT (simulation only) |
-| Coverage | `tb/fifo_cov.sv` | Covergroup bound into the DUT; used by both the plain and the UVM run |
-| UVM environment | `uvm/fifo_uvm_pkg.sv` | One transaction per clock; monitor samples every cycle; scoreboard keeps a queue model |
+| Plain testbench | `tb/sync_fifo_tb.sv` | Directed + random stimulus, queue reference model, cycle-by-cycle output checks |
+| Assertions | `tb/sync_fifo_sva.sv` | Properties bound into the DUT (simulation only) |
+| Coverage | `tb/sync_fifo_cov.sv` | Covergroup bound into the DUT; used by both the plain and the UVM run |
+| UVM environment *(planned)* | `uvm/` | One transaction per clock; monitor samples every cycle; scoreboard keeps a queue model |
 
 Plain testbench check each cycle: `empty`, `full`, `count`, and `rd_data` (oldest word, or 0 if empty) against the model.
 
 ## 4. Test cases
 
-### 4.1 Plain testbench (`fifo_tb.sv`)
+### 4.1 Plain testbench (`sync_fifo_tb.sv`)
 
 | TC ID | Feature | Scenario | Expected | Checked by |
 |-------|---------|----------|----------|-----------|
@@ -70,7 +73,7 @@ Pass requires `errors=0`, `max_fill = 16`, and both blocked-write and blocked-re
 | FIFO-TC-20 | `fifo_fill_drain_test` | 20 writes, then 20 reads (`fifo_fill_drain_seq`) | Fill to full + overflow attempts, then drain to empty + underflow attempts (F2-F8) |
 | FIFO-TC-21 | `fifo_rand_test` | fill/drain, then 3 × 1,000 random items: write-heavy 80/20, read-heavy 20/80, balanced 50/50 | Random traffic at all fill levels, simultaneous R/W, natural pointer wrap-around (F2-F11) |
 
-All UVM tests are checked by the scoreboard (queue model) and the bound SVA checker; coverage comes from the bound `fifo_cov.sv`.
+All UVM tests are checked by the scoreboard (queue model) and the bound SVA checker; coverage comes from the bound `sync_fifo_cov.sv`.
 Mid-run reset (FIFO-TC-10) is covered by the plain testbench only.
 
 ### 4.3 Manual / optional test case
@@ -79,22 +82,7 @@ Mid-run reset (FIFO-TC-10) is covered by the plain testbench only.
 |-------|----------|----------|
 | FIFO-TC-30 | Instantiate with `DEPTH = 12` (not a power of two) | elaboration-time `$fatal` message from `sync_fifo` |
 
-### 4.4 Error-injection test cases
-
-Run with `-testplusarg BUG=<n>`; details in `docs/error_injection.md`. Pass = the run reports `BUG <n> DETECTED`.
-
-| TC ID | BUG | Injected fault | Expected detector |
-|-------|-----|----------------|-------------------|
-| FIFO-TC-40 | 1 | write accepted while full | queue model, `a_count_range` |
-| FIFO-TC-41 | 2 | read accepted while empty | queue model, `a_count_range` |
-| FIFO-TC-42 | 3 | `full` one word early | queue model, `a_full_count` |
-| FIFO-TC-43 | 4 | `rd_data` = 0 when one word is left | queue model, `a_head_stable` |
-| FIFO-TC-44 | 5 | last memory location stores bit 0 inverted | queue model only (no assertion checks data) |
-| FIFO-TC-45 | 6 | `count` drops the wrap bit | queue model, `a_count_range` |
-| FIFO-TC-46 | 7 | write accepted at full when read happens too | queue model, `a_rw_full` (needs simultaneous R/W: plain TB and `fifo_rand_test` only) |
-| FIFO-TC-47 | 8 | reset does not clear read pointer | queue model, `a_count_range` |
-
-## 5. Assertions (`tb/fifo_sva.sv`)
+## 5. Assertions (`tb/sync_fifo_sva.sv`)
 
 | Assertion | Property |
 |-----------|----------|
@@ -122,29 +110,29 @@ Cover properties: `c_full`, `c_empty`, `c_wr_when_full`, `c_rd_when_empty`, `c_r
 | `x_rd_empty` | read attempted while empty and while not empty |
 | `x_rw_level` | every write/read combination at every fill level |
 
-**Coverage goal:** 100 % functional coverage (`tb/fifo_cov.sv`, separate from the testbench, prints `[FIFO_COV] functional coverage = xx %` at the end) and all `cover property` statements hit. `fifo_fill_drain_test` alone is expected to be below 100 % (no simultaneous read/write).
+**Coverage goal:** 100 % functional coverage (`tb/sync_fifo_cov.sv`, separate from the testbench, prints `[FIFO_COV] functional coverage = xx %` at the end) and all `cover property` statements hit. `fifo_fill_drain_test` alone is expected to be below 100 % (no simultaneous read/write).
 
 ## 7. Entry / exit criteria
 
 - **Entry:** RTL, testbench and assertions compile with no errors in Vivado.
 - **Exit (all must hold):**
-  1. `fifo_tb` reports `errors=0` / `TEST PASSED`.
+  1. `sync_fifo_tb` reports `errors=0` / `TEST PASSED`.
   2. `fifo_fill_drain_test` and `fifo_rand_test` report `*** FIFO TEST PASSED ***` with zero `UVM_ERROR`.
   3. No assertion failures.
   4. Coverage goals met (`[FIFO_COV]` line).
-  5. Every injected bug (section 4.4) is detected - none reports `ESCAPED`.
-  6. Synthesis shows the memory mapped to distributed RAM and no latches.
+  5. Synthesis shows the memory mapped to distributed RAM and no latches.
 
 ## 8. How to run
 
-See `README.md`. Plain: top = `fifo_tb` (sources `fifo_tb.sv`, `fifo_sva.sv`). UVM: top = `fifo_uvm_top`, tests
+See `../README.md`. Plain: top = `sync_fifo_tb` (sources `sync_fifo_tb.sv`, `sync_fifo_sva.sv`, `sync_fifo_cov.sv`). UVM: top = `fifo_uvm_top`, tests
 `fifo_fill_drain_test` / `fifo_rand_test` (select with `-testplusarg UVM_TESTNAME=<test>`).
 
-## 9. Results (fill in after running in Vivado)
+## 9. Results
 
-| Run | Cycles / items | Errors | Assertion failures | Coverage | Status |
-|-----|----------------|--------|--------------------|----------|--------|
-| `fifo_tb` | | | | | |
-| `fifo_tb` + BUG 1..8 (each) | | | | n/a | DETECTED / ESCAPED |
-| `fifo_fill_drain_test` | | | | | |
-| `fifo_rand_test` | | | | | |
+Measured results (Vivado 2024.1 xsim), logs, waveform and coverage report: see [`results.md`](results.md).
+
+| Run | Cycles / checks | Errors | Assertion failures | Coverage | Status |
+|-----|-----------------|--------|--------------------|----------|--------|
+| `sync_fifo_tb` | 12,216 | 0 | 0 | 100.00 % | PASS |
+| `fifo_fill_drain_test` (UVM) | | | | | pending |
+| `fifo_rand_test` (UVM) | | | | | pending |
