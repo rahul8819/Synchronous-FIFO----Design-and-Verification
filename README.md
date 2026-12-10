@@ -1,8 +1,8 @@
 # Synchronous FIFO - SystemVerilog Design & Verification
 
 A single-clock FIFO in SystemVerilog (parameterized data width and depth, default 8 bits × 16 words), verified in Xilinx
-Vivado with a self-checking testbench and queue reference model, SystemVerilog assertions (SVA) and functional coverage.
-A UVM environment is planned (see Roadmap).
+Vivado with a self-checking testbench and queue reference model, a UVM environment, SystemVerilog assertions (SVA) and
+functional coverage.
 
 ## Design
 
@@ -17,13 +17,12 @@ A UVM environment is planned (see Roadmap).
 
 | Item | Result |
 |------|--------|
-| Clock cycles checked against queue model | 12,216 |
-| Testbench errors | 0 |
-| FIFO filled to capacity | yes (`max_fill = 16`) |
-| SVA assertions | 15, 0 failures |
-| Functional coverage | 100 % |
+| Plain testbench: clock cycles checked against queue model | 12,216, 0 errors, FIFO filled to capacity (`max_fill = 16`) |
+| UVM `fifo_rand_test`: cycles checked by scoreboard | 3,051 (890 writes, 885 reads, 592 blocked writes, 662 blocked reads), 0 errors |
+| SVA assertions | 15, 0 failures (plain and UVM runs) |
+| Functional coverage | 100 % (plain and UVM runs) |
 
-Details, waveform and coverage report: [`docs/results.md`](docs/results.md).
+Details, waveform, coverage report and UVM results: [`docs/results.md`](docs/results.md).
 
 ## Repository layout
 
@@ -34,6 +33,10 @@ tb/
   sync_fifo_tb.sv    self-checking testbench: directed + random, queue reference model
   sync_fifo_sva.sv   assertion checker + scenario counters, bound into the DUT (simulation only)
   sync_fifo_cov.sv   functional coverage (covergroup), bound into the DUT (simulation only)
+uvm/
+  sync_fifo_if.sv        interface with clocking blocks
+  sync_fifo_uvm_pkg.sv   transaction, sequences, driver, monitor, scoreboard (queue model), agent, env, tests
+  sync_fifo_uvm_top.sv   UVM top (clock, reset, interface, DUT, run_test)
 docs/
   test_plan.md       verification plan: features, test cases, assertions, coverage, exit criteria
   results.md         simulation results, assertion summary, coverage report, waveform
@@ -57,6 +60,24 @@ docs/
    export_xsim_coverage -output_dir cov_report -open_html true
    ```
 
+### UVM run
+
+1. Add `uvm/sync_fifo_if.sv`, `uvm/sync_fifo_uvm_pkg.sv` and `uvm/sync_fifo_uvm_top.sv` as **simulation sources** (keep `sync_fifo_sva.sv` and `sync_fifo_cov.sv`).
+2. Enable the UVM library and select the UVM top:
+   ```tcl
+   set_property top sync_fifo_uvm_top [get_filesets sim_1]
+   set_property -name {xsim.compile.xvlog.more_options} -value {-L uvm} -objects [get_filesets sim_1]
+   set_property -name {xsim.elaborate.xelab.more_options} -value {-L uvm} -objects [get_filesets sim_1]
+   set_property -name {xsim.simulate.runtime} -value {-all} -objects [get_filesets sim_1]
+   ```
+3. Run Behavioral Simulation. The default test is `fifo_rand_test` (fill/drain, then write-heavy, read-heavy and balanced random traffic).
+   To run the fill/drain-only test:
+   ```tcl
+   set_property -name {xsim.simulate.xsim.more_options} -value {-testplusarg UVM_TESTNAME=fifo_fill_drain_test} -objects [get_filesets sim_1]
+   ```
+
 ## Roadmap
 
-- [ ] UVM environment (sequences, driver, monitor, scoreboard, agent, env, fill/drain and random tests) in `uvm/`
+- [x] Self-checking testbench, SVA and functional coverage
+- [x] UVM environment with queue-model scoreboard and fill/drain + random sequences (`fifo_rand_test` passing)
+- [ ] Standalone run of `fifo_fill_drain_test`
