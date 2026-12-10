@@ -1,7 +1,8 @@
 # Synchronous FIFO Verification Test Plan
 
-> **Status:** the self-checking testbench, assertions and functional coverage are implemented and passing in Vivado 2024.1
-> (see [`results.md`](results.md)). The UVM environment (sections marked *UVM*) is planned and will be added in `uvm/`.
+> **Status:** the self-checking testbench, assertions, functional coverage and the UVM environment are implemented.
+> The plain testbench and `fifo_rand_test` pass in Vivado 2024.1 (see [`results.md`](results.md)).
+> `fifo_fill_drain_test` has not been run as a standalone test yet.
 
 | | |
 |---|---|
@@ -40,7 +41,7 @@ underflow protection, simultaneous read/write, pointer wrap-around, and reset du
 | Plain testbench | `tb/sync_fifo_tb.sv` | Directed + random stimulus, queue reference model, cycle-by-cycle output checks |
 | Assertions | `tb/sync_fifo_sva.sv` | Properties bound into the DUT (simulation only) |
 | Coverage | `tb/sync_fifo_cov.sv` | Covergroup bound into the DUT; used by both the plain and the UVM run |
-| UVM environment *(planned)* | `uvm/` | One transaction per clock; monitor samples every cycle; scoreboard keeps a queue model |
+| UVM environment | `uvm/sync_fifo_uvm_pkg.sv` | One transaction per clock; monitor samples every cycle; scoreboard keeps a queue model |
 
 Plain testbench check each cycle: `empty`, `full`, `count`, and `rd_data` (oldest word, or 0 if empty) against the model.
 
@@ -134,5 +135,5 @@ Measured results (Vivado 2024.1 xsim), logs, waveform and coverage report: see [
 | Run | Cycles / checks | Errors | Assertion failures | Coverage | Status |
 |-----|-----------------|--------|--------------------|----------|--------|
 | `sync_fifo_tb` | 12,216 | 0 | 0 | 100.00 % | PASS |
-| `fifo_fill_drain_test` (UVM) | | | | | pending |
-| `fifo_rand_test` (UVM) | | | | | pending |
+| `fifo_fill_drain_test` (UVM) | | | | | not run |
+| `fifo_rand_test` (UVM) | 3,051 | 0 | 0 | 100.00 % | PASS |
