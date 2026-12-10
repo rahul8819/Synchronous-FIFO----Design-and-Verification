@@ -1,4 +1,4 @@
-# Synchronous FIFO - SystemVerilog Design & Verification
+# Synchronous FIFO -  Design & Verification
 
 A single-clock FIFO in SystemVerilog (parameterized data width and depth, default 8 bits × 16 words), verified in Xilinx
 Vivado with a self-checking testbench and queue reference model, a UVM environment, SystemVerilog assertions (SVA) and
