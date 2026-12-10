@@ -1,0 +1,29 @@
+Vivado 2024.1 xsim - Tcl console, UVM run (top = sync_fifo_uvm_top, test = fifo_rand_test)
+
+UVM_INFO @ 0: reporter [RNTST] Running test fifo_rand_test...
+UVM_INFO @ 30545000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO sync_fifo_uvm_pkg.sv(211) @ 30545000: uvm_test_top.env.scb [SCB] cycles=3051 writes=890 reads=885 blocked_writes=592 blocked_reads=662 errors=0
+UVM_INFO sync_fifo_uvm_pkg.sv(213) @ 30545000: uvm_test_top.env.scb [SCB] *** FIFO TEST PASSED ***
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    6
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+** Report counts by id
+[RNTST]     1
+[SCB]     2
+[TEST_DONE]     1
+[UVM/COMP/NAMECHECK]     1
+[UVM/RELNOTES]     1
+
+[FIFO_COV] functional coverage = 100.00 %
+[FIFO_SVA] ---------------- assertion summary ----------------
+[FIFO_SVA] assertions checked: a_not_full_and_empty a_full_count a_empty_count a_count_range
+[FIFO_SVA]   a_write_only a_read_only a_write_full a_read_empty a_rw_same a_rw_full a_rw_empty
+[FIFO_SVA]   a_reset_clears a_no_x a_head_stable a_empty_data_zero
+[FIFO_SVA] assertions with failures: none
+[FIFO_SVA] total assertion failures = 0
+$finish called at time : 30545 ns
+INFO: [USF-XSim-97] XSim simulation ran for -all
