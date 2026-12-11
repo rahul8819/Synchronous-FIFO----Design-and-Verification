@@ -37,8 +37,8 @@ module sync_fifo_rtl #(
                  (wr_ptr[ADDR_W-1:0] == rd_ptr[ADDR_W-1:0]);
   assign count = wr_ptr - rd_ptr;
 
-  wire do_wr = wr_en && !full;
-  wire do_rd = rd_en && !empty;
+  wire do_wr = rst_n && wr_en && !full;
+  wire do_rd = rst_n && rd_en && !empty;
 
   always_ff @(posedge clk) begin
     if (!rst_n) begin
