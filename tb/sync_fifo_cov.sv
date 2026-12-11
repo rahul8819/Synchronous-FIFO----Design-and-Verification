@@ -46,4 +46,4 @@ module sync_fifo_cov #(
 endmodule
 
 // Attach the coverage collector to every sync_fifo instance without touching the RTL
-bind sync_fifo_rtl sync_fifo_cov #(.DATA_WIDTH(DATA_WIDTH), .DEPTH(DEPTH)) u_fifo_cov (.*);
+bind sync_fifo_rtl sync_fifo_cov #(.DATA_WIDTH(DATA_WIDTH), .DEPTH(DEPTH)) u_sync_fifo_cov (.*);

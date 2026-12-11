@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // sync_fifo_sva.sv : SystemVerilog assertions, bound into sync_fifo (SIMULATION ONLY)
 // -----------------------------------------------------------------------------
-module fifo_sva #(
+module sync_fifo_sva #(
   parameter int DATA_WIDTH = 8,
   parameter int DEPTH      = 16
 )(
@@ -90,45 +90,24 @@ module fifo_sva #(
   a_empty_data_zero : assert property (@(posedge clk) disable iff (!rst_n) empty |-> (rd_data == '0))
     else fail("a_empty_data_zero", "rd_data non-zero while empty");
 
-  c_wr_when_full   : cover property (@(posedge clk) disable iff (!rst_n) full && wr_en);
-  c_rd_when_empty  : cover property (@(posedge clk) disable iff (!rst_n) empty && rd_en);
-  c_rw_when_full   : cover property (@(posedge clk) disable iff (!rst_n) full && wr_en && rd_en);
-  c_rw_when_empty  : cover property (@(posedge clk) disable iff (!rst_n) empty && wr_en && rd_en);
-  c_rw_mid         : cover property (@(posedge clk) disable iff (!rst_n) wr_en && rd_en && !full && !empty);
-  c_almost_full_wr : cover property (@(posedge clk) disable iff (!rst_n) (count == DEPTH-1) && wr_en && !rd_en);
-  c_almost_empty_rd: cover property (@(posedge clk) disable iff (!rst_n) (count == 1) && rd_en && !wr_en);
+  c_wr_when_full   : cover property (@(posedge clk) disable iff (!rst_n) full && wr_en) hit("c_wr_when_full");
+  c_rd_when_empty  : cover property (@(posedge clk) disable iff (!rst_n) empty && rd_en) hit("c_rd_when_empty");
+  c_rw_when_full   : cover property (@(posedge clk) disable iff (!rst_n) full && wr_en && rd_en) hit("c_rw_when_full");
+  c_rw_when_empty  : cover property (@(posedge clk) disable iff (!rst_n) empty && wr_en && rd_en) hit("c_rw_when_empty");
+  c_rw_mid         : cover property (@(posedge clk) disable iff (!rst_n) wr_en && rd_en && !full && !empty) hit("c_rw_mid");
+  c_almost_full_wr : cover property (@(posedge clk) disable iff (!rst_n) (count == DEPTH-1) && wr_en && !rd_en) hit("c_almost_full_wr");
+  c_almost_empty_rd: cover property (@(posedge clk) disable iff (!rst_n) (count == 1) && rd_en && !wr_en) hit("c_almost_empty_rd");
 
-  c_full  : cover property (@(posedge clk) disable iff (!rst_n) full);
-  c_empty : cover property (@(posedge clk) disable iff (!rst_n) empty);
+  c_full  : cover property (@(posedge clk) disable iff (!rst_n) full) hit("c_full");
+  c_empty : cover property (@(posedge clk) disable iff (!rst_n) empty) hit("c_empty");
 
   // antecedent covers: prove each assertion above was actually exercised
-  c_wr_only        : cover property (@(posedge clk) disable iff (!rst_n) wr_en && !rd_en && !full);
-  c_rd_only        : cover property (@(posedge clk) disable iff (!rst_n) rd_en && !wr_en && !empty);
-  c_wr_full_only   : cover property (@(posedge clk) disable iff (!rst_n) wr_en && !rd_en && full);
-  c_rd_empty_only  : cover property (@(posedge clk) disable iff (!rst_n) rd_en && !wr_en && empty);
-  c_head_hold      : cover property (@(posedge clk) disable iff (!rst_n) !empty && !rd_en);
-  c_reset_seen     : cover property (@(posedge clk) !rst_n);
-
-  // Scenario counters: same conditions as the cover properties above, counted
-  // procedurally so the hit table is printed reliably at the end of simulation.
-  always @(posedge clk) begin
-    if (rst_n === 1'b1) begin
-      if (full)                                          hit("c_full");
-      if (empty)                                         hit("c_empty");
-      if (full  && wr_en)                                hit("c_wr_when_full");
-      if (empty && rd_en)                                hit("c_rd_when_empty");
-      if (full  && wr_en && rd_en)                       hit("c_rw_when_full");
-      if (empty && wr_en && rd_en)                       hit("c_rw_when_empty");
-      if (wr_en && rd_en && !full && !empty)             hit("c_rw_mid");
-      if (count == DEPTH-1 && wr_en && !rd_en)           hit("c_almost_full_wr");
-      if (count == 1 && rd_en && !wr_en)                 hit("c_almost_empty_rd");
-      if (wr_en && !rd_en && !full)                      hit("c_wr_only");
-      if (rd_en && !wr_en && !empty)                     hit("c_rd_only");
-      if (wr_en && !rd_en && full)                       hit("c_wr_full_only");
-      if (rd_en && !wr_en && empty)                      hit("c_rd_empty_only");
-      if (!empty && !rd_en)                              hit("c_head_hold");
-    end else if (rst_n === 1'b0)                         hit("c_reset_seen");
-  end
+  c_wr_only        : cover property (@(posedge clk) disable iff (!rst_n) wr_en && !rd_en && !full) hit("c_wr_only");
+  c_rd_only        : cover property (@(posedge clk) disable iff (!rst_n) rd_en && !wr_en && !empty) hit("c_rd_only");
+  c_wr_full_only   : cover property (@(posedge clk) disable iff (!rst_n) wr_en && !rd_en && full) hit("c_wr_full_only");
+  c_rd_empty_only  : cover property (@(posedge clk) disable iff (!rst_n) rd_en && !wr_en && empty) hit("c_rd_empty_only");
+  c_head_hold      : cover property (@(posedge clk) disable iff (!rst_n) !empty && !rd_en) hit("c_head_hold");
+  c_reset_seen     : cover property (@(posedge clk) !rst_n) hit("c_reset_seen");
 
   final begin
     $display("[FIFO_SVA] ---------------- assertion summary ----------------");
@@ -138,10 +117,10 @@ module fifo_sva #(
     if (fail_n.size() == 0) $display("[FIFO_SVA] assertions with failures: none");
     foreach (fail_n[k]) $display("[FIFO_SVA] FAILED %-22s %0d times", k, fail_n[k]);
     $display("[FIFO_SVA] total assertion failures = %0d", fail_cnt);
-    $display("[FIFO_SVA] ---------------- scenario (cover) hit counts ----------------");
+    $display("[FIFO_SVA] ---------------- cover property hits ----------------");
     foreach (cover_n[k]) $display("[FIFO_SVA] %-22s %10d", k, cover_n[k]);
   end
 endmodule
 
 // Attach the checker to every sync_fifo instance without touching the RTL
-bind sync_fifo fifo_sva #(.DATA_WIDTH(DATA_WIDTH), .DEPTH(DEPTH)) u_fifo_sva (.*);
+bind sync_fifo_rtl sync_fifo_sva #(.DATA_WIDTH(DATA_WIDTH), .DEPTH(DEPTH)) u_sync_fifo_sva (.*);

@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// sync_fifo_tb.sv : self-checking directed + random testbench (no UVM)
+// sync_fifo_tb.sv : self-checking directed + random testbench.
 //   Cycle-accurate queue model; outputs are checked every cycle.
+//   Coverage lives in sync_fifo_cov.sv, assertions in sync_fifo_sva.sv (both bound into the DUT).
 // -----------------------------------------------------------------------------
 module sync_fifo_tb;
   localparam int DW    = 8;
@@ -24,40 +25,24 @@ module sync_fifo_tb;
   int errors = 0, checks = 0;
   int wr_blocked = 0, rd_blocked = 0, max_fill = 0;
 
-  // ---------------- functional coverage (disable with +define+NO_COV)
-`ifndef NO_COV
-  covergroup fifo_cg with function sample(bit wr, bit rd, bit f, bit e, int cnt);
-    option.per_instance = 1;
-    cp_wr    : coverpoint wr;
-    cp_rd    : coverpoint rd;
-    cp_full  : coverpoint f;
-    cp_empty : coverpoint e;
-    cp_level : coverpoint cnt { bins empty_lvl = {0}; bins low = {[1:4]}; bins mid = {[5:11]};
-                                bins high = {[12:15]}; bins full_lvl = {DEPTH}; }
-    x_wr_full  : cross cp_wr, cp_full;            // write attempted while full / not full
-    x_rd_empty : cross cp_rd, cp_empty;           // read attempted while empty / not empty
-    x_rw_level : cross cp_wr, cp_rd, cp_level;    // every read/write combination at every fill level
-  endgroup
-  fifo_cg cg = new();
-`endif
 
   task automatic check_outputs(input string tag);
     checks++;
     if (empty !== (q.size() == 0)) begin
-      errors++; $error("[%0t] %s: empty=%b expected=%b", $time, tag, empty, (q.size() == 0));
+      errors++; if (errors <= 20) $error("[%0t] %s: empty=%b expected=%b", $time, tag, empty, (q.size() == 0));
     end
     if (full !== (q.size() == DEPTH)) begin
-      errors++; $error("[%0t] %s: full=%b expected=%b", $time, tag, full, (q.size() == DEPTH));
+      errors++; if (errors <= 20) $error("[%0t] %s: full=%b expected=%b", $time, tag, full, (q.size() == DEPTH));
     end
     if (count !== q.size()) begin
-      errors++; $error("[%0t] %s: count=%0d expected=%0d", $time, tag, count, q.size());
+      errors++; if (errors <= 20) $error("[%0t] %s: count=%0d expected=%0d", $time, tag, count, q.size());
     end
     if (q.size() > 0) begin
       if (rd_data !== q[0]) begin
-        errors++; $error("[%0t] %s: rd_data=0x%02h expected=0x%02h", $time, tag, rd_data, q[0]);
+        errors++; if (errors <= 20) $error("[%0t] %s: rd_data=0x%02h expected=0x%02h", $time, tag, rd_data, q[0]);
       end
     end else if (rd_data !== '0) begin
-      errors++; $error("[%0t] %s: rd_data=0x%02h expected 0 while empty", $time, tag, rd_data);
+      errors++; if (errors <= 20) $error("[%0t] %s: rd_data=0x%02h expected 0 while empty", $time, tag, rd_data);
     end
   endtask
 
@@ -68,9 +53,6 @@ module sync_fifo_tb;
     wr_en = wr; rd_en = rd; wr_data = d;
     #1;
     check_outputs("pre-edge");
-`ifndef NO_COV
-    cg.sample(wr, rd, full, empty, int'(count));
-`endif
     do_wr = wr && (q.size() < DEPTH);
     do_rd = rd && (q.size() > 0);
     if (wr && !do_wr) wr_blocked++;
@@ -96,11 +78,12 @@ module sync_fifo_tb;
   task automatic idle();                       step(1'b0, 1'b0, '0);  endtask
 
   initial begin
+    
     @(negedge clk);
 
     $display("[FIFO_TB] 1. reset");
     do_reset();
-    if (!(empty && !full && count == 0)) begin errors++; $error("flags wrong after reset"); end
+    if (!(empty && !full && count == 0)) begin errors++; if (errors <= 20) $error("flags wrong after reset"); end
 
     $display("[FIFO_TB] 2. fill to full, then overflow attempts");
     for (int i = 0; i < DEPTH; i++) push(8'(i + 1));
@@ -139,13 +122,10 @@ module sync_fifo_tb;
     idle();
 
     $display("--------------------------------------------------");
-`ifndef NO_COV
-    $display("[FIFO_TB] functional coverage = %0.2f %%", cg.get_inst_coverage());
-`endif
     $display("[FIFO_TB] checks=%0d errors=%0d max_fill=%0d wr_blocked=%0d rd_blocked=%0d",
              checks, errors, max_fill, wr_blocked, rd_blocked);
     $display("[FIFO_TB] ==> %s", (errors == 0 && max_fill == DEPTH && wr_blocked > 0 && rd_blocked > 0)
-                                   ? "TEST PASSED" : "TEST FAILED");
+                                     ? "TEST PASSED" : "TEST FAILED");
     $display("--------------------------------------------------");
     $finish;
   end
